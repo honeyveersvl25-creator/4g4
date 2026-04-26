@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Live GPS Location • Google Maps + Voice ID</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      --bg: #020617;
+      --card-bg: rgba(15, 23, 42, 0.95);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.15);
+      --accent-strong: rgba(129, 140, 248, 0.35);
+      --text-main: #e5e7eb;
+      --text-soft: #9ca3af;
+      --text-strong: #f9fafb;
+      --radius-lg: 18px;
+      --radius-pill: 999px;
+      --border-subtle: rgba(148, 163, 184, 0.4);
+      --shadow-soft: 0 24px 70px rgba(15, 23, 42, 0.9);
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #111827 0, #020617 55%, #000 100%);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1080px;
+      position: relative;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(40px);
+      opacity: 0.85;
+      z-index: 0;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+    .orb--1 {
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, #6366f1, transparent 60%);
+      top: -40px;
+      right: -40px;
+    }
+    .orb--2 {
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, #06b6d4, transparent 60%);
+      bottom: -40px;
+      left: -40px;
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at top left, rgba(148, 163, 184, 0.18), transparent 45%) border-box,
+        radial-gradient(circle at bottom right, rgba(79, 70, 229, 0.16), transparent 50%) border-box,
+        linear-gradient(145deg, rgba(15, 23, 42, 0.98), rgba(3, 7, 18, 0.98)) border-box;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+    }
+
+    .card-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr);
+      gap: 1.6rem;
+      padding: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      .card-inner {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 1.2rem;
+      }
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .title-block h1 {
+      font-size: clamp(1.5rem, 1.1rem + 0.9vw, 1.9rem);
+      color: var(--text-strong);
+      margin-top: 0.25rem;
+    }
+
+    .subtitle {
+      font-size: 0.86rem;
+      color: var(--text-soft);
+      margin-top: 0.35rem;
+      max-width: 26rem;
+    }
+
+    .title-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: radial-gradient(circle at top left, rgba(79, 70, 229, 0.55), transparent 55%);
+      border-radius: var(--radius-pill);
+      padding: 0.2rem 0.6rem 0.2rem 0.25rem;
+      border: 1px solid rgba(129, 140, 248, 0.9);
+      box-shadow: 0 10px 30px rgba(79, 70, 229, 0.7);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #e0e7ff;
+    }
+
+    .pulse-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #4ade80, #22c55e);
+      box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); }
+      70% { box-shadow: 0 0 0 9px rgba(74, 222, 128, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: var(--radius-pill);
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.55), transparent 55%);
+      border: 1px solid rgba(56, 189, 248, 0.8);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #e0f2fe;
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.55);
+    }
+
+    .chip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #22d3ee, #06b6d4);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 0.8rem;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      font-size: 0.76rem;
+      color: var(--text-soft);
+      backdrop-filter: blur(14px);
+      margin-bottom: 0.9rem;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #ea580c;
+      box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.4);
+    }
+    .status-dot--ok {
+      background: #22c55e;
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4);
+    }
+    .status-dot--error {
+      background: #f97373;
+      box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.45);
+    }
+
+    .status-text-main {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+
+    .status-pill {
+      margin-left: auto;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      background: rgba(15, 23, 42, 0.9);
+      color: #9ca3af;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.26rem;
+    }
+
+    .status-pill span.dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.9);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr);
+      gap: 0.9rem;
+      margin-bottom: 0.6rem;
+    }
+
+    @media (max-width: 520px) {
+      .info-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .info-block {
+      border-radius: 15px;
+      background: linear-gradient(
+        135deg,
+        rgba(15, 23, 42, 0.92),
+        rgba(15, 23, 42, 0.98)
+      );
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      padding: 0.8rem 0.9rem;
+      font-size: 0.78rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .info-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #9ca3af;
+      margin-bottom: 0.32rem;
+    }
+
+    .info-value-main {
+      color: #e5e7eb;
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    .info-sub {
+      margin-top: 0.25rem;
+      font-size: 0.7rem;
+      color: #9ca3af;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+
+    .pill-soft {
+      padding: 0.1rem 0.45rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148, 163, 184, 0.65);
+      background: rgba(15, 23, 42, 0.95);
+      font-size: 0.68rem;
+      color: #9ca3af;
+    }
+
+    .note {
+      margin-top: 0.4rem;
+      font-size: 0.7rem;
+      color: #6b7280;
+    }
+
+    .note span { color: #9ca3af; }
+
+    .buttons-row {
+      margin-top: 0.9rem;
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    button.primary {
+      all: unset;
+      cursor: pointer;
+      border-radius: var(--radius-pill);
+      padding: 0.6rem 1.45rem;
+      font-size: 0.86rem;
+      font-weight: 500;
+      background: conic-gradient(
+        from 180deg at 50% 50%,
+        #4f46e5,
+        #22d3ee,
+        #22c55e,
+        #4f46e5
+      ) border-box;
+      color: #eef2ff;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(191, 219, 254, 0.9);
+      box-shadow: 0 16px 32px rgba(59, 130, 246, 0.55);
+    }
+
+    button.primary::before {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: inherit;
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.99), rgba(15, 23, 42, 0.96));
+    }
+
+    button.primary span {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    button.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.8);
+    }
+
+    button.primary:active {
+      transform: translateY(0);
+      box-shadow: 0 14px 26px rgba(59, 130, 246, 0.6);
+    }
+
+    button.secondary {
+      all: unset;
+      cursor: pointer;
+      border-radius: var(--radius-pill);
+      padding: 0.48rem 1.1rem;
+      font-size: 0.8rem;
+      border: 1px dashed rgba(148, 163, 184, 0.9);
+      color: #cbd5f5;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(12px);
+    }
+
+    button.secondary:hover {
+      border-style: solid;
+      background: rgba(15, 23, 42, 0.97);
+    }
+
+    /* MAP SIDE */
+
+    .map-shell {
+      position: relative;
+      min-height: 280px;
+      max-height: 480px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px solid rgba(129, 140, 248, 0.9);
+      box-shadow: 0 18px 36px rgba(30, 64, 175, 0.9);
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    .map-overlay {
+      position: absolute;
+      inset: 0;
+      padding: 0.8rem 0.9rem;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .map-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .map-label {
+      border-radius: var(--radius-pill);
+      padding: 0.24rem 0.7rem;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(129, 140, 248, 0.9);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #e0e7ff;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .map-label span.dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.9);
+    }
+
+    .map-badge {
+      border-radius: var(--radius-pill);
+      padding: 0.22rem 0.6rem;
+      font-size: 0.68rem;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      color: #e5e7eb;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .accuracy-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      border-radius: var(--radius-pill);
+      padding: 0.24rem 0.7rem;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(52, 211, 153, 0.95);
+      font-size: 0.7rem;
+      color: #bbf7d0;
+      cursor: default;
+    }
+
+    .accuracy-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+    }
+
+    .map-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .coord-block {
+      pointer-events: auto;
+      border-radius: 15px;
+      padding: 0.55rem 0.7rem;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.85);
+      font-size: 0.7rem;
+      color: #d1d5db;
+      max-width: 80%;
+      backdrop-filter: blur(14px);
+    }
+
+    @media (max-width: 520px) {
+      .coord-block { max-width: 100%; }
+    }
+
+    .coord-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .coord-pill {
+      padding: 0.12rem 0.55rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148, 163, 184, 0.85);
+      background: rgba(15, 23, 42, 0.98);
+      font-size: 0.7rem;
+      color: #e5e7eb;
+    }
+
+    .hint {
+      font-size: 0.68rem;
+      color: #9ca3af;
+      margin-top: 0.18rem;
+    }
+
+    .address-line {
+      margin-top: 0.2rem;
+      font-size: 0.7rem;
+      color: #cbd5f5;
+    }
+
+    .float-action {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      border-radius: var(--radius-pill);
+      padding: 0.26rem 0.7rem;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(129, 140, 248, 0.9);
+      font-size: 0.7rem;
+      color: #e5e7eb;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+    }
+
+    .float-action:hover {
+      background: rgba(15, 23, 42, 0.99);
+    }
+
+    .cta-text {
+      margin-top: 0.4rem;
+      font-size: 0.68rem;
+      color: #9ca3af;
+    }
+
+    .cta-link {
+      color: #bfdbfe;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      cursor: pointer;
+    }
+
+    /* ====== VOICE SECTION ====== */
+
+    .voice-section {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
+    .voice-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .voice-header-left h2 {
+      font-size: 1rem;
+      color: var(--text-strong);
+    }
+
+    .voice-header-left p {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      margin-top: 0.2rem;
+    }
+
+    .voice-badge {
+      border-radius: var(--radius-pill);
+      padding: 0.2rem 0.6rem;
+      font-size: 0.7rem;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(129, 140, 248, 0.8);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .voice-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #f97316, #ea580c);
+    }
+
+    .voice-body {
+      border-radius: 16px;
+      padding: 0.9rem;
+      background: linear-gradient(
+        135deg,
+        rgba(15, 23, 42, 0.98),
+        rgba(15, 23, 42, 0.96)
+      );
+      border: 1px solid rgba(148, 163, 184, 0.45);
+    }
+
+    .waveform {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 48px;
+      padding: 0.4rem 0.5rem;
+      border-radius: 14px;
+      background: radial-gradient(circle at left, rgba(99, 102, 241, 0.18), transparent 50%),
+                  rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(129, 140, 248, 0.5);
+      margin-bottom: 0.6rem;
+      overflow: hidden;
+    }
+
+    .wave-bar {
+      width: 4px;
+      border-radius: 999px;
+      background: linear-gradient(to top, #6366f1, #22d3ee);
+      height: 10px;
+      opacity: 0.3;
+      animation: waveIdle 1.2s infinite ease-in-out;
+      animation-delay: calc(var(--i) * 0.08s);
+    }
+
+    .wave-bar:nth-child(1) { --i: 0; }
+    .wave-bar:nth-child(2) { --i: 1; }
+    .wave-bar:nth-child(3) { --i: 2; }
+    .wave-bar:nth-child(4) { --i: 3; }
+    .wave-bar:nth-child(5) { --i: 4; }
+    .wave-bar:nth-child(6) { --i: 5; }
+    .wave-bar:nth-child(7) { --i: 6; }
+    .wave-bar:nth-child(8) { --i: 7; }
+
+    .waveform.active .wave-bar {
+      animation: waveActive 0.5s infinite ease-in-out alternate;
+      opacity: 0.85;
+    }
+
+    @keyframes waveIdle {
+      0%, 100% { height: 8px; }
+      50% { height: 16px; }
+    }
+
+    @keyframes waveActive {
+      0% { height: 12px; }
+      100% { height: 42px; }
+    }
+
+    .voice-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.6rem;
+      font-size: 0.76rem;
+    }
+
+    .voice-status-badge {
+      padding: 0.22rem 0.6rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      background: rgba(15, 23, 42, 0.95);
+      color: var(--text-soft);
+    }
+
+    .voice-status-badge.recording {
+      border-color: rgba(129, 140, 248, 0.9);
+      color: #e5e7eb;
+    }
+
+    .voice-status-badge.error {
+      border-color: rgba(248, 113, 113, 0.9);
+      color: #fecaca;
+    }
+
+    .voice-timer {
+      font-size: 0.78rem;
+      color: #9ca3af;
+    }
+
+    .voice-buttons {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .voice-pill-btn {
+      all: unset;
+      cursor: pointer;
+      border-radius: var(--radius-pill);
+      padding: 0.4rem 1.1rem;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .voice-pill-btn.start {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #ecfdf5;
+      border: 1px solid rgba(22, 163, 74, 0.9);
+      box-shadow: 0 10px 24px rgba(22, 163, 74, 0.8);
+    }
+
+    .voice-pill-btn.stop {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #fee2e2;
+      border: 1px solid rgba(248, 113, 113, 0.9);
+      box-shadow: 0 10px 24px rgba(239, 68, 68, 0.8);
+    }
+
+    .voice-pill-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .voice-result {
+      margin-top: 0.2rem;
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+
+    .voice-result span.name {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="orb orb--1"></div>
+    <div class="orb orb--2"></div>
+
+    <div class="card">
+      <div class="card-inner">
+        <!-- LEFT: Info, controls, voice section -->
+        <div>
+          <div class="header">
+            <div class="title-block">
+              <div class="title-pill">
+                <div class="pulse-dot"></div>
+                Live GPS
+                <span>Google Maps</span>
+              </div>
+              <h1>Use my current location</h1>
+              <p class="subtitle">
+                Uses your phone’s GPS and Google Maps to show your real‑time position, accuracy, and address.
+              </p>
+            </div>
+            <div>
+              <div class="chip">
+                <div class="chip-dot"></div>
+                Location Ready
+              </div>
+            </div>
+          </div>
+
+          <div class="status-bar" id="statusBar">
+            <div class="status-dot" id="statusDot"></div>
+            <div>
+              <div class="status-text-main" id="statusText">
+                Waiting for permission…
+              </div>
+              <div style="font-size:0.7rem;">
+                When prompted, allow location access in your browser.
+              </div>
+            </div>
+            <div class="status-pill">
+              <span class="dot"></span>
+              <span id="statusMode">Idle</span>
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-block">
+              <div class="info-label">Coordinates</div>
+              <div class="info-value-main" id="coordsValue">Not available yet</div>
+              <div class="info-sub">
+                <span class="pill-soft" id="accuracyLabel">Accuracy: —</span>
+                <span class="pill-soft" id="timestampLabel">Last update: —</span>
+              </div>
+            </div>
+            <div class="info-block">
+              <div class="info-label">Address</div>
+              <div class="info-value-main" id="addressValue">
+                Will appear here after we locate you.
+              </div>
+              <div class="info-sub">
+                <span class="pill-soft">Provider: Google Geocoding API</span>
+                <span class="pill-soft">Data not stored on server</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="note">
+            This page uses the <span>HTML5 Geolocation API</span> in your browser and the
+            <span>Google Maps Platform</span> for maps and reverse geocoding.
+          </div>
+
+          <div class="buttons-row">
+            <button class="primary" id="locateBtn">
+              <span>Use my current location</span>
+            </button>
+            <button class="secondary" id="refreshBtn">
+              <span>Refresh / Recheck</span>
+            </button>
+          </div>
+
+          <!-- ===== VOICE RECORDING SECTION ===== -->
+          <div class="voice-section">
+            <div class="voice-header">
+              <div class="voice-header-left">
+                <h2>Who is speaking?</h2>
+                <p>Record a short voice sample and we’ll try to identify the speaker.</p>
+              </div>
+              <div class="voice-badge">
+                <span class="voice-dot"></span>
+                Voice ID Ready
+              </div>
+            </div>
+
+            <div class="voice-body">
+              <div class="waveform" id="waveform">
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+              </div>
+
+              <div class="voice-status-row">
+                <div class="voice-status-badge" id="voiceStatus">Idle · not recording</div>
+                <div class="voice-timer" id="voiceTimer">00:00</div>
+              </div>
+
+              <div class="voice-buttons">
+                <button class="voice-pill-btn start" id="startRecordBtn">
+                  Start recording
+                </button>
+                <button class="voice-pill-btn stop" id="stopRecordBtn" disabled>
+                  Stop
+                </button>
+              </div>
+
+              <div class="voice-result">
+                Detected speaker:
+                <span class="name" id="speakerResult">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Google Map -->
+        <div>
+          <div class="map-shell">
+            <div id="map"></div>
+
+            <div class="map-overlay">
+              <div class="map-top-row">
+                <div class="map-label">
+                  <span class="dot"></span>
+                  LIVE POSITION
+                </div>
+
+                <div style="display:flex; gap:0.3rem; flex-wrap:wrap;">
+                  <div class="map-badge">
+                    <span style="width:7px;height:7px;border-radius:999px;background:#e5e7eb;"></span>
+                    <span id="providerLabel">Provider: Browser GPS</span>
+                  </div>
+                  <div class="accuracy-chip" id="accuracyChip">
+                    <span class="accuracy-dot"></span>
+                    <span id="accuracyChipText">Accuracy: —</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="map-bottom-row">
+                <div class="coord-block">
+                  <div class="coord-row">
+                    <span class="coord-pill" id="latPill">Lat: —</span>
+                    <span class="coord-pill" id="lngPill">Lng: —</span>
+                  </div>
+                  <div class="hint" id="hintText">
+                    Tap “Use my current location” and allow access to center the map.
+                  </div>
+                  <div class="address-line" id="addressLine">Address: —</div>
+                </div>
+
+                <button class="float-action" id="recenterBtn">
+                  <span style="width:9px;height:9px;border-radius:999px;background:#93c5fd;"></span>
+                  Re-center
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cta-text">
+            If nothing happens, check that location access is
+            <span class="cta-link" id="helpLink">allowed for this site</span>
+            and that you’re using HTTPS.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GOOGLE MAPS JS (replace key with yours) -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCIQhbGMKBVoUjfr9Vl6ArBcojmBGZEfwg&libraries=geometry" async defer></script>
+
+  <script>
+    // ===== Existing GPS + MAP JS (unchanged except /api/reverse-geocode now exists on Node) =====
+    let map, userMarker, accuracyCircle;
+    let lastPosition = null;
+
+    const statusBar = document.getElementById("statusBar");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const statusMode = document.getElementById("statusMode");
+
+    const coordsValue = document.getElementById("coordsValue");
+    const accuracyLabel = document.getElementById("accuracyLabel");
+    const timestampLabel = document.getElementById("timestampLabel");
+
+    const addressValue = document.getElementById("addressValue");
+    const addressLine = document.getElementById("addressLine");
+
+    const providerLabel = document.getElementById("providerLabel");
+    const accuracyChipText = document.getElementById("accuracyChipText");
+
+    const latPill = document.getElementById("latPill");
+    const lngPill = document.getElementById("lngPill");
+    const hintText = document.getElementById("hintText");
+
+    const locateBtn = document.getElementById("locateBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const recenterBtn = document.getElementById("recenterBtn");
+
+    function setStatus(mode, message, severity = "info") {
+      statusText.textContent = message;
+      statusMode.textContent = mode;
+      statusDot.classList.remove("status-dot--ok", "status-dot--error");
+      if (severity === "ok") statusDot.classList.add("status-dot--ok");
+      if (severity === "error") statusDot.classList.add("status-dot--error");
+    }
+
+    function formatTimestamp(ts) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    async function reverseGeocode(lat, lng) {
+      try {
+        const url = `/api/reverse-geocode?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Reverse geocoding failed");
+        const data = await res.json();
+        return data.formatted_address || "Address not found";
+      } catch (e) {
+        console.error("Reverse geocode error:", e);
+        return "Unable to fetch address";
+      }
+    }
+
+    async function updateInfo(position) {
+      lastPosition = position;
+      const { latitude, longitude, accuracy } = position.coords;
+
+      const latStr = latitude.toFixed(6);
+      const lngStr = longitude.toFixed(6);
+
+      coordsValue.textContent = `${latStr}, ${lngStr}`;
+      latPill.textContent = `Lat: ${latStr}`;
+      lngPill.textContent = `Lng: ${lngStr}`;
+
+      const accStr = Math.round(accuracy);
+      accuracyLabel.textContent = `Accuracy: ${accStr} m`;
+      accuracyChipText.textContent = `Accuracy: ${accStr} m`;
+      timestampLabel.textContent = `Last update: ${formatTimestamp(position.timestamp)}`;
+
+      providerLabel.textContent = "Provider: Browser GPS + Google Maps";
+
+      const addr = await reverseGeocode(latitude, longitude);
+      addressValue.textContent = addr;
+      addressLine.textContent = `Address: ${addr}`;
+
+      initMapIfNeeded(latitude, longitude, accuracy);
+
+      setStatus("Live", "Location updated successfully.", "ok");
+      hintText.textContent = "Drag or pinch to explore the map. Use Re-center to focus back on you.";
+    }
+
+    function initMapIfNeeded(lat, lng, accuracy) {
+      const center = { lat, lng };
+
+      if (!map) {
+        map = new google.maps.Map(document.getElementById("map"), {
+          center,
+          zoom: 17,
+          disableDefaultUI: true,
+          zoomControl: true,
+          mapTypeControl: false,
+          streetViewControl: false,
+          fullscreenControl: false,
+          styles: [
+            { elementType: "geometry", stylers: [{ color: "#0b1120" }] },
+            { elementType: "labels.text.fill", stylers: [{ color: "#e5e7eb" }] },
+            { elementType: "labels.text.stroke", stylers: [{ color: "#020617" }] },
+            { featureType: "poi", elementType: "geometry", stylers: [{ color: "#020617" }] },
+            { featureType: "road", elementType: "geometry", stylers: [{ color: "#1f2937" }] },
+            { featureType: "water", elementType: "geometry", stylers: [{ color: "#0ea5e9" }] }
+          ]
+        });
+
+        window.addEventListener("resize", () => {
+          if (lastPosition && map) {
+            const { latitude, longitude } = lastPosition.coords;
+            map.setCenter({ lat: latitude, lng: longitude });
+          }
+        });
+      } else {
+        map.setCenter(center);
+      }
+
+      if (!userMarker) {
+        userMarker = new google.maps.Marker({
+          position: center,
+          map,
+          title: "You are here",
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 8,
+            fillColor: "#22c55e",
+            fillOpacity: 0.9,
+            strokeColor: "#bbf7d0",
+            strokeWeight: 2
+          }
+        });
+      } else {
+        userMarker.setPosition(center);
+      }
+
+      if (!accuracyCircle) {
+        accuracyCircle = new google.maps.Circle({
+          strokeColor: "#818cf8",
+          strokeOpacity: 1,
+          strokeWeight: 1,
+          fillColor: "#818cf8",
+          fillOpacity: 0.25,
+          map,
+          center,
+          radius: accuracy
+        });
+      } else {
+        accuracyCircle.setCenter(center);
+        accuracyCircle.setRadius(accuracy);
+      }
+    }
+
+    function handleError(err) {
+      console.warn("Geolocation error:", err);
+      let msg = "";
+      if (err.code === 1) {
+        msg = "Permission denied. Allow location in your browser settings and try again.";
+      } else if (err.code === 2) {
+        msg = "Position unavailable. Move to an open area or check GPS/network.";
+      } else if (err.code === 3) {
+        msg = "Location request timed out. Try again.";
+      } else {
+        msg = "Unable to get your location.";
+      }
+      setStatus("Error", msg, "error");
+      hintText.textContent = msg;
+    }
+
+    function requestLocation() {
+      if (!("geolocation" in navigator)) {
+        setStatus("Unsupported", "This browser does not support geolocation.", "error");
+        return;
+      }
+
+      setStatus("Requesting", "Requesting your current location…");
+
+      navigator.geolocation.getCurrentPosition(updateInfo, handleError, {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0
+      });
+    }
+
+    locateBtn.addEventListener("click", () => {
+      requestLocation();
+    });
+
+    refreshBtn.addEventListener("click", () => {
+      requestLocation();
+    });
+
+    recenterBtn.addEventListener("click", () => {
+      if (lastPosition && map) {
+        const { latitude, longitude } = lastPosition.coords;
+        map.setCenter({ lat: latitude, lng: longitude });
+      } else {
+        requestLocation();
+      }
+    });
+
+    document.getElementById("helpLink").addEventListener("click", () => {
+      alert(
+        "To enable location:\n\n" +
+        "• Chrome (Android): Site settings → Location → Allow.\n" +
+        "• Safari (iOS): Settings → Safari → Location → Allow.\n" +
+        "• Desktop: Browser address bar → site info → Location.\n\n" +
+        "Reload the page after changing permissions."
+      );
+    });
+
+    window.addEventListener("load", () => {
+      const waitForMaps = setInterval(() => {
+        if (window.google && window.google.maps) {
+          clearInterval(waitForMaps);
+          map = new google.maps.Map(document.getElementById("map"), {
+            center: { lat: 20, lng: 0 },
+            zoom: 2,
+            disableDefaultUI: true,
+            zoomControl: true
+          });
+        }
+      }, 100);
+    });
+
+    // ===== VOICE RECORDING JS =====
+    const waveformEl = document.getElementById("waveform");
+    const voiceStatusEl = document.getElementById("voiceStatus");
+    const voiceTimerEl = document.getElementById("voiceTimer");
+    const speakerResultEl = document.getElementById("speakerResult");
+    const startRecordBtn = document.getElementById("startRecordBtn");
+    const stopRecordBtn = document.getElementById("stopRecordBtn");
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordStartTime = null;
+    let timerInterval = null;
+
+    function setVoiceStatus(text, type = "normal") {
+      voiceStatusEl.textContent = text;
+      voiceStatusEl.classList.remove("recording", "error");
+      if (type === "recording") voiceStatusEl.classList.add("recording");
+      if (type === "error") voiceStatusEl.classList.add("error");
+    }
+
+    function startVoiceTimer() {
+      recordStartTime = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - recordStartTime) / 1000);
+        const m = String(Math.floor(elapsed / 60)).padStart(2, "0");
+        const s = String(elapsed % 60).padStart(2, "0");
+        voiceTimerEl.textContent = `${m}:${s}`;
+      }, 250);
+    }
+
+    function stopVoiceTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      voiceTimerEl.textContent = "00:00";
+    }
+
+    async function startRecording() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) {
+            audioChunks.push(e.data);
+          }
+        };
+
+        mediaRecorder.onstart = () => {
+          waveformEl.classList.add("active");
+          setVoiceStatus("Recording… speak now.", "recording");
+          startRecordBtn.disabled = true;
+          stopRecordBtn.disabled = false;
+          speakerResultEl.textContent = "—";
+          startVoiceTimer();
+        };
+
+        mediaRecorder.onstop = async () => {
+          waveformEl.classList.remove("active");
+          setVoiceStatus("Processing audio…");
+          startRecordBtn.disabled = false;
+          stopRecordBtn.disabled = true;
+          stopVoiceTimer();
+
+          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          const formData = new FormData();
+          formData.append("audio", blob, "recording.webm");
+
+          try {
+            const res = await fetch("/api/predict-speaker", {
+              method: "POST",
+              body: formData
+            });
+
+            if (!res.ok) throw new Error("Server error: " + res.status);
+
+            const data = await res.json();
+            if (data.error) {
+              setVoiceStatus("Error from recognition engine.", "error");
+              speakerResultEl.textContent = "—";
+            } else {
+              setVoiceStatus("Done.");
+              speakerResultEl.textContent = data.speaker || "Unknown";
+            }
+          } catch (e) {
+            console.error(e);
+            setVoiceStatus("Network / server error.", "error");
+            speakerResultEl.textContent = "—";
+          }
+        };
+
+        mediaRecorder.start();
+      } catch (e) {
+        console.error(e);
+        setVoiceStatus("Microphone access denied or error.", "error");
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
+    }
+
+    startRecordBtn.addEventListener("click", startRecording);
+    stopRecordBtn.addEventListener("click", stopRecording);
+  </script>
+</body>
+</html>
